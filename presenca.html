@@ -22,7 +22,7 @@
     <p class="lead" id="lead">Informe seus dados para registrar sua presença.</p>
     <div class="alerta aviso hidden" id="aviso"></div>
     <form id="form" novalidate autocomplete="off">
-      <label for="cpf">CPF (os 5 primeiros dígitos)</label>
+      <label for="cpf" id="lblCpf">CPF (os 5 primeiros dígitos)</label>
       <input id="cpf" inputmode="numeric" placeholder="000.00" maxlength="14" autocomplete="off">
       <div class="dica" id="dCpf"></div>
 
@@ -61,7 +61,8 @@
     e.target.value = d.length>4 ? d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4) : d.length>2 ? d.slice(0,2)+'/'+d.slice(2) : d;
   });
   const cpf = $('cpf');
-  cpf.addEventListener('input', ()=>{ cpf.value = X.fmtCpf(cpf.value); dica('dCpf',''); });
+  let lim = 5; // só os 5 primeiros dígitos; libera o CPF completo se houver outro inscrito com os mesmos 5
+  cpf.addEventListener('input', ()=>{ cpf.value = X.fmtCpf(X.onlyDigits(cpf.value).slice(0,lim)); dica('dCpf',''); });
   function dica(id, msg, tipo){ const el=$(id); el.textContent=msg; el.className='dica'+(tipo?' '+tipo:''); }
   const esc = (s)=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   function erro(msg){ const g=$('erroGeral'); g.textContent=msg; g.classList.remove('hidden'); }
@@ -91,7 +92,7 @@
     const btn=$('btnEnviar'); btn.disabled=true; btn.textContent='Registrando…';
     try {
       const r = await X.Api.call({acao:'presenca', dia:DIA, cpf:v.cpf, nascimento:v.nascimento});
-      if (!r.ok) { if (r.codigo==='CPF_COMPLETO') dica('dCpf','Informe o CPF completo.','erro'); erro(r.erro==='Ação desconhecida.' ? 'Sistema em atualização. Tente novamente em instantes ou procure a organização.' : (r.erro||'Não foi possível registrar.')); return; }
+      if (!r.ok) { if (r.codigo==='CPF_COMPLETO') { lim = 11; $('lblCpf').textContent = 'CPF completo'; cpf.placeholder = '000.000.000-00'; dica('dCpf','Informe o CPF completo.','erro'); } erro(r.erro==='Ação desconhecida.' ? 'Sistema em atualização. Tente novamente em instantes ou procure a organização.' : (r.erro||'Não foi possível registrar.')); return; }
       $('formCard').classList.add('hidden'); $('resCard').classList.remove('hidden');
       $('resSelo').textContent = r.jaRegistrado ? '!' : '✓'; $('resSelo').classList.toggle('aviso', !!r.jaRegistrado);
       $('resTitulo').textContent = r.jaRegistrado ? 'Presença já registrada' : 'Presença registrada!';
