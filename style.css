@@ -87,3 +87,5 @@ tr:nth-child(even) td{background:#f7f9fe}
   .dia img{width:70px;height:70px}
   .dias{gap:8px}
 }
+
+.pres{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}.pres input{width:18px;height:18px;accent-color:#12306b}.pres small{color:#667}.btn.mini{padding:6px 10px;font-size:.85rem;white-space:nowrap}

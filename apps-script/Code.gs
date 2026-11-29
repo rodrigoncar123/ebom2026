@@ -55,6 +55,9 @@ function rota_(req) {
       return presenca_(req);
     case 'certificado':
       return certificado_(req);
+    case 'marcar':
+      if (req.chave !== CONFIG.ADMIN_KEY) return { ok: false, erro: 'Senha incorreta.' };
+      return marcar_(String(req.protocolo || ''), String(req.dia || ''), !!req.presente);
     case 'listar':
       if (req.chave !== CONFIG.ADMIN_KEY) return { ok: false, erro: 'Senha incorreta.' };
       return { ok: true, registros: todos_() };
@@ -245,4 +248,20 @@ function certificado_(req) {
     return { ok: false, codigo: 'SEM_PRESENCA', erro: 'Não há presença registrada nos dias 27 e 28/11. Procure a organização se acredita que há um engano.' };
   }
   return { ok: true, registro: r };
+}
+
+// Administrador: marca/desmarca a presença de um inscrito (sem janela de horário)
+function marcar_(protocolo, dia, presente) {
+  const cfg = CONFIG.DIAS[dia];
+  if (!cfg) return { ok: false, erro: 'Dia inválido.' };
+  const l = todos_();
+  for (let i = 0; i < l.length; i++) {
+    if (l[i].protocolo === protocolo) {
+      const cel = aba_().getRange(i + 2, cfg.col);
+      const valor = presente ? (String(cel.getValue() || '') || new Date().toISOString()) : '';
+      cel.setNumberFormat('@').setValue(valor);
+      return { ok: true, protocolo: protocolo, dia: dia, valor: valor };
+    }
+  }
+  return { ok: false, erro: 'Inscrição não encontrada.' };
 }
