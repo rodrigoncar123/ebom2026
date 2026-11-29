@@ -201,16 +201,17 @@
   }
   async function gerarCertificado(reg) {
     await loadLib(LIBS.jspdf);
-    const logo = await carregaLogo();
+    const logo = (await carregaImg("assets/logo-ad-preto.png")) || (await carregaLogo());
     const { jsPDF } = root.jspdf;
     const doc = new jsPDF({ unit: "mm", format: "a4", orientation: "landscape" });
     const W = 297, H = 210;
-    // moldura
-    doc.setFillColor(...BLUE); doc.rect(0, 0, W, H, "F");
-    doc.setFillColor(255, 255, 255); doc.rect(7, 7, W - 14, H - 14, "F");
-    doc.setDrawColor(...GOLD); doc.setLineWidth(1.2); doc.rect(11, 11, W - 22, H - 22);
-    doc.setLineWidth(0.3); doc.rect(13.5, 13.5, W - 27, H - 27);
-    if (logo) { const lh = 22, lw = lh * logo.w / logo.h; doc.setFillColor(...BLUE); doc.roundedRect((W - lw) / 2 - 8, 16, lw + 16, lh + 6, 3, 3, "F"); doc.addImage(logo.data, "PNG", (W - lw) / 2, 19, lw, lh); }
+    // moldura: fundo branco, linha dourada dupla e losangos nos cantos
+    doc.setFillColor(255, 255, 255); doc.rect(0, 0, W, H, "F");
+    doc.setDrawColor(...GOLD); doc.setLineWidth(1.3); doc.rect(8, 8, W - 16, H - 16);
+    doc.setLineWidth(0.3); doc.rect(11.5, 11.5, W - 23, H - 23);
+    doc.setFillColor(...GOLD);
+    [[11.5, 11.5], [W - 11.5, 11.5], [11.5, H - 11.5], [W - 11.5, H - 11.5]].forEach(([cx, cy]) => { doc.triangle(cx - 3, cy, cx, cy - 3, cx + 3, cy, "F"); doc.triangle(cx - 3, cy, cx, cy + 3, cx + 3, cy, "F"); });
+    if (logo) { const lh = 24, lw = lh * logo.w / logo.h; doc.addImage(logo.data, "PNG", (W - lw) / 2, 17, lw, lh); }
     doc.setTextColor(...GRAY); doc.setFont("helvetica", "normal"); doc.setFontSize(9.5);
     doc.text(nomeCompleto(), W / 2, 50, { align: "center" });
     doc.setTextColor(...BLUE); doc.setFont("helvetica", "bold"); doc.setFontSize(34);
@@ -221,27 +222,27 @@
     doc.setFont("helvetica", "bold"); doc.setFontSize(24); doc.setTextColor(...BLUE);
     doc.text(doc.splitTextToSize(String(reg.nome).toUpperCase(), W - 60)[0], W / 2, 98, { align: "center" });
     doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...GRAY);
-    doc.text(`CPF ${maskCpf(reg.cpf)}`, W / 2, 105, { align: "center" });
+    if (reg.cpf) doc.text(`CPF ${maskCpf(reg.cpf)}`, W / 2, 105, { align: "center" });
     doc.setFontSize(13); doc.setTextColor(30, 35, 45);
     const pres = E.dias.filter((d, i) => (i === 0 ? reg.p27 : reg.p28));
     const lista = pres.length ? pres : E.dias;
     const dias = lista.map((d) => fmtData(d.data).slice(0, 2)).join(" e ");
     const mes = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"][Number(lista[0].data.slice(5, 7)) - 1];
     const txt = `participou da ${E.nome} (${E.sigla} ${E.ano}), realizada ${lista.length > 1 ? "nos dias" : "no dia"} ${dias} de ${mes} de ${E.ano}, em ${E.igreja} — ${E.ministerio}, ${E.local || ""}. Tema: “${E.tema}” (${E.referencia}).`;
-    doc.text(doc.splitTextToSize(txt, W - 70), W / 2, 118, { align: "center", lineHeightFactor: 1.5 });
+    doc.setFontSize(12.5); doc.text(doc.splitTextToSize(txt, W - 56), W / 2, 114, { align: "center", lineHeightFactor: 1.45 });
     // assinaturas
     const ass = (window.EBOM_CONFIG.ASSINATURAS || []);
     const imgs = await Promise.all(ass.map((a) => a.img ? carregaImg(a.img) : null));
     const xs = ass.length === 1 ? [W / 2] : [W / 2 - 55, W / 2 + 55];
     ass.forEach((a, i) => {
       const x = xs[i];
-      if (imgs[i]) { const ih = 16, iw = Math.min(50, ih * imgs[i].w / imgs[i].h); doc.addImage(imgs[i].data, "PNG", x - iw / 2, 150 - ih, iw, ih); }
-      doc.setDrawColor(30, 35, 45); doc.setLineWidth(0.3); doc.line(x - 38, 152, x + 38, 152);
-      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(30, 35, 45); doc.text(a.nome, x, 158, { align: "center" });
-      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...GRAY); doc.text(a.cargo, x, 163.5, { align: "center" });
+      if (imgs[i]) { const ih = a.h || 16, iw = Math.min(64, ih * imgs[i].w / imgs[i].h); doc.addImage(imgs[i].data, "PNG", x - iw / 2, 155.5 + (a.dy || 0) - ih, iw, ih); }
+      doc.setDrawColor(30, 35, 45); doc.setLineWidth(0.3); doc.line(x - 38, 156, x + 38, 156);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(30, 35, 45); doc.text(a.nome, x, 162, { align: "center" });
+      doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(...GRAY); doc.text(a.cargo, x, 167.5, { align: "center" });
     });
     doc.setFontSize(8); doc.setTextColor(...GRAY);
-    doc.text(`Protocolo ${reg.protocolo} · Código de verificação ${reg.codigo} · Emitido em ${fmtDataHora(new Date().toISOString())}`, W / 2, 184, { align: "center" });
+    doc.text((reg.protocolo ? `Protocolo ${reg.protocolo} · Código de verificação ${reg.codigo} · ` : "") + `Emitido em ${fmtDataHora(new Date().toISOString())}`, W / 2, 184, { align: "center" });
     doc.text("Certificado emitido eletronicamente conforme a presença registrada no evento.", W / 2, 189, { align: "center" });
     return doc;
   }

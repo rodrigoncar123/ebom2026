@@ -9,13 +9,13 @@ const CONFIG = {
   SALT: 'troque-este-texto-secreto-123', // segredo usado no código de verificação
   ANO: 2026,
   ABA: 'Inscricoes',
-  ENCERRA_EM: '', // vazio = inscrições abertas; ou data ISO (ex.: '2026-11-28T23:00:00-03:00') para bloquear novas inscrições
+  ENCERRA_EM: '2026-11-28T22:30:00-03:00', // novas inscrições bloqueadas a partir deste horário (vazio = abertas)
   // janelas do registro de presença por QR Code (horário de Brasília)
   DIAS: {
     '27': { ini: '2026-11-27T18:00:00-03:00', fim: '2026-11-27T23:00:00-03:00', col: 8 },
     '28': { ini: '2026-11-28T18:00:00-03:00', fim: '2026-11-28T23:00:00-03:00', col: 9 }
   },
-  CERT_LIBERA_EM: '2026-11-28T23:00:00-03:00' // certificado liberado a partir daqui
+  CERT_LIBERA_EM: '2026-11-28T22:30:00-03:00' // certificado liberado a partir daqui
 };
 const COLS_PRES = ['Presença 27/11', 'Presença 28/11'];
 const COLS = ['Protocolo', 'CPF', 'Nome completo', 'Data de nascimento', 'Cidade', 'Inscrito em', 'Código de verificação'];

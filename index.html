@@ -123,7 +123,7 @@
     el.classList.remove('hidden', 'fim', 'aviso');
     if (encerrado()) {
       el.classList.add('fim');
-      el.textContent = 'Inscrições encerradas. Quem já se inscreveu pode abrir o comprovante informando CPF e data de nascimento.';
+      el.textContent = 'Inscrições encerradas. Quem já se inscreveu pode abrir o comprovante e o certificado informando CPF e data de nascimento.';
       $('btnEnviar').textContent = 'Abrir meu comprovante';
       if (!legado) { $('cNome').classList.add('hidden'); $('cResto').classList.add('hidden'); }
     } else {

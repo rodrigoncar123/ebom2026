@@ -9,7 +9,7 @@ window.EBOM_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbzu33sLgVIWuR36b7NGlnmUOiXOFdjGxwm5IVLHUkybfcyU3eMjegqL-zNw6f1sJf5x/exec",
 
   // Encerramento das inscrições (horário de Brasília). O servidor também bloqueia após este horário.
-  ENCERRA_EM: "", // inscrições reabertas em 27/11 (vazio = sem prazo)
+  ENCERRA_EM: "2026-11-28T22:30:00-03:00", // inscrições encerradas em 28/11 às 22h30
 
   // Registro de presença por QR Code (horário de Brasília) — o servidor aplica as mesmas janelas
   PRESENCA: {
@@ -17,10 +17,10 @@ window.EBOM_CONFIG = {
     "28": { ini: "2026-11-28T18:00:00-03:00", fim: "2026-11-28T23:00:00-03:00" }
   },
   // Certificado liberado a partir deste horário (quem participou dos dois dias)
-  CERT_LIBERA_EM: "2026-11-28T23:00:00-03:00",
+  CERT_LIBERA_EM: "2026-11-28T22:30:00-03:00",
   ASSINATURAS: [
-    { nome: "Pr. Edvaldo Natalino Pedro", cargo: "Pastor", img: "" },
-    { nome: "Felipe Custódio", cargo: "Coordenador da EBD", img: "assets/assinatura-felipe.png" }
+    { nome: "Pr. Edvaldo Natalino Pedro", cargo: "Pastor", img: "assets/assinatura-edvaldo.png", h: 28, dy: 2.5 },
+    { nome: "Felipe Custódio", cargo: "Coordenador da EBD", img: "assets/assinatura-felipe.png", h: 26 }
   ],
 
   EVENTO: {
