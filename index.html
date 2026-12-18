@@ -118,6 +118,7 @@
   const FIM = window.EBOM_CONFIG.ENCERRA_EM ? new Date(window.EBOM_CONFIG.ENCERRA_EM) : null;
   let legado = false; // servidor ainda sem a ação 'comprovante': volta ao formulário completo
   const encerrado = ()=> FIM && Date.now() >= FIM.getTime();
+  if (encerrado()) { location.replace('certificado.html'); return; } // inscrições fechadas: só o certificado
   function prazo(){
     const el = $('prazoAviso'); if(!FIM) return;
     el.classList.remove('hidden', 'fim', 'aviso');

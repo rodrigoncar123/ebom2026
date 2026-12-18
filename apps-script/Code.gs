@@ -50,7 +50,7 @@ function rota_(req) {
     case 'inscrever':
       return inscrever_(req, cpf);
     case 'comprovante':
-      return comprovante_(cpf, String(req.nascimento || ''));
+      return { ok: false, codigo: 'ENCERRADO', erro: 'O comprovante foi desativado. Use a página do certificado.' };
     case 'presenca':
       return presenca_(req);
     case 'certificado':
@@ -61,6 +61,9 @@ function rota_(req) {
     case 'listar':
       if (req.chave !== CONFIG.ADMIN_KEY) return { ok: false, erro: 'Senha incorreta.' };
       return { ok: true, registros: todos_() };
+    case 'acessos':
+      if (req.chave !== CONFIG.ADMIN_KEY) return { ok: false, erro: 'Senha incorreta.' };
+      return acessos_();
     default:
       return { ok: false, erro: 'Ação desconhecida.' };
   }
@@ -240,14 +243,48 @@ function presenca_(req) {
 }
 
 function certificado_(req) {
-  if (new Date().getTime() < new Date(CONFIG.CERT_LIBERA_EM).getTime()) return { ok: false, codigo: 'AINDA_NAO', erro: 'Os certificados serão liberados após o encerramento do evento.' };
+  const d5 = String(req.cpf || '').replace(/\D/g, '').slice(0, 5);
+  if (new Date().getTime() < new Date(CONFIG.CERT_LIBERA_EM).getTime()) {
+    log_('TENTATIVA', '', '', d5, 'AINDA_NAO');
+    return { ok: false, codigo: 'AINDA_NAO', erro: 'Os certificados serão liberados após o encerramento do evento.' };
+  }
   const b = buscar_(req.cpf, String(req.nascimento || ''));
-  if (!b.reg) return { ok: false, codigo: b.codigo, erro: b.erro };
+  if (!b.reg) {
+    log_('TENTATIVA', '', '', d5, b.codigo || (String(b.erro).indexOf('Não encontramos') === 0 ? 'DADOS_NAO_CONFEREM' : 'DADOS_INVALIDOS'));
+    return { ok: false, codigo: b.codigo, erro: b.erro };
+  }
   const r = b.reg;
   if (!r.p27 && !r.p28) {
+    log_('TENTATIVA', r.protocolo, r.nome, d5, 'SEM_PRESENCA');
     return { ok: false, codigo: 'SEM_PRESENCA', erro: 'Não há presença registrada nos dias 27 e 28/11. Procure a organização se acredita que há um engano.' };
   }
+  log_('EMITIDO', r.protocolo, r.nome, d5, 'OK');
   return { ok: true, registro: r };
+}
+
+// Registro de acessos à página do certificado (aba "Acessos")
+const ABA_LOG = 'Acessos';
+const COLS_LOG = ['Data/hora', 'Evento', 'Protocolo', 'Nome', 'CPF informado (início)', 'Resultado'];
+function log_(evento, protocolo, nome, cpf5, resultado) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    let sh = ss.getSheetByName(ABA_LOG);
+    if (!sh) {
+      sh = ss.insertSheet(ABA_LOG);
+      sh.appendRow(COLS_LOG);
+      sh.setFrozenRows(1);
+      sh.getRange(1, 1, 1, COLS_LOG.length).setFontWeight('bold').setBackground('#12306b').setFontColor('#ffffff');
+      sh.setColumnWidths(1, COLS_LOG.length, 160);
+    }
+    const n = sh.getLastRow() + 1;
+    sh.getRange(n, 1, 1, COLS_LOG.length).setNumberFormat('@').setValues([[new Date().toISOString(), evento, protocolo, nome, cpf5, resultado]]);
+  } catch (e) {}
+}
+function acessos_() {
+  const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ABA_LOG);
+  if (!sh || sh.getLastRow() < 2) return { ok: true, acessos: [] };
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, COLS_LOG.length).getValues();
+  return { ok: true, acessos: v.map(function (x) { return { quando: String(x[0]), evento: String(x[1]), protocolo: String(x[2]), nome: String(x[3]), cpf: String(x[4]), resultado: String(x[5]) }; }) };
 }
 
 // Administrador: marca/desmarca a presença de um inscrito (sem janela de horário)

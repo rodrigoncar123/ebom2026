@@ -332,11 +332,37 @@
     return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   }
 
+  /* ---------- Relatório de acessos ao certificado (Excel) ---------- */
+  const MOTIVOS = { OK: "Certificado emitido", AINDA_NAO: "Ainda não liberado", SEM_PRESENCA: "Sem presença registrada", DADOS_NAO_CONFEREM: "CPF/nascimento não conferem", DADOS_INVALIDOS: "Dados inválidos", CPF_COMPLETO: "Precisou do CPF completo" };
+  const motivo = (c) => MOTIVOS[c] || c || "";
+  async function gerarRelatorioAcessosXlsx(regs, acessos) {
+    await loadLib(LIBS.exceljs);
+    const wb = new root.ExcelJS.Workbook();
+    wb.creator = E.igreja; wb.created = new Date();
+    const tabela = (nome, aba, cols, rows, larg) => {
+      const ws = wb.addWorksheet(aba, { views: [{ state: "frozen", ySplit: 1 }] });
+      ws.addTable({ name: nome, ref: "A1", headerRow: true, style: { theme: "TableStyleMedium2", showRowStripes: true },
+        columns: cols.map((n) => ({ name: n, filterButton: true })), rows: rows.length ? rows : [cols.map((_, i) => (i ? "" : "—"))] });
+      larg.forEach((w, i) => (ws.getColumn(i + 1).width = w));
+    };
+    const emit = {};
+    acessos.filter((a) => a.evento === "EMITIDO").forEach((a) => { const o = emit[a.protocolo] || (emit[a.protocolo] = { nome: a.nome, n: 0, primeira: a.quando, ultima: a.quando }); o.n++; if (a.quando < o.primeira) o.primeira = a.quando; if (a.quando > o.ultima) o.ultima = a.quando; });
+    const ord = [...acessos].sort((a, b) => String(b.quando).localeCompare(a.quando));
+    tabela("Acessos", "Acessos", ["Data/hora", "Evento", "Protocolo", "Nome", "CPF informado (início)", "Resultado"],
+      ord.map((a) => [fmtDataHora(a.quando), a.evento === "EMITIDO" ? "Certificado emitido" : "Tentativa sem sucesso", a.protocolo, a.nome, a.cpf, motivo(a.resultado)]), [20, 24, 18, 38, 22, 32]);
+    tabela("Emitiram", "Emitiram certificado", ["Protocolo", "Nome", "Emissões", "Primeira emissão", "Última emissão"],
+      Object.keys(emit).sort((a, b) => emit[a].nome.localeCompare(emit[b].nome, "pt-BR")).map((k) => [k, emit[k].nome, emit[k].n, fmtDataHora(emit[k].primeira), fmtDataHora(emit[k].ultima)]), [18, 40, 12, 22, 22]);
+    tabela("SemCertificado", "Presentes sem certificado", ["Protocolo", "Nome", "Presença 27/11", "Presença 28/11"],
+      regs.filter((r) => (r.p27 || r.p28) && !emit[r.protocolo]).map((r) => [r.protocolo, r.nome, pres(r.p27), pres(r.p28)]), [18, 40, 16, 16]);
+    const buf = await wb.xlsx.writeBuffer();
+    return new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+
   function baixar(blob, nome) {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
     document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
   }
 
   root.EBOM = { CFG, E, Api, onlyDigits, fmtCpf, maskCpf, validaCpf, validaNascimento, validaNome, validaCidade, limpa,
-    fmtData, fmtDataHora, gerarComprovante, gerarCertificado, gerarRelatorioPdf, gerarRelatorioXlsx, resumoCidades, baixar, loadLib, LIBS };
+    fmtData, fmtDataHora, gerarComprovante, gerarCertificado, gerarRelatorioPdf, gerarRelatorioXlsx, gerarRelatorioAcessosXlsx, motivo, resumoCidades, baixar, loadLib, LIBS };
 })(typeof window !== "undefined" ? window : globalThis);
